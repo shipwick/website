@@ -16,7 +16,7 @@ From 1.0 on, a minor release adds and takes nothing away: a `deploy.yaml` that w
 Since 0.7 the agent asks GitHub once a day which release is the latest, and `GET /server` carries the answer. The dashboard and `shipwick server status` say when the server is behind, without a connection of their own:
 
 ```text
-Agent           v0.8.1  v1.1.0 is available  (on the server, run the installer again: curl -fsSL https://get.shipwick.com | sh)
+Agent           v0.8.1  v1.1.1 is available  (on the server, run the installer again: curl -fsSL https://get.shipwick.com | sh)
 ```
 
 In the dashboard the notice is on the server's Status tab, with the command that upgrades; see [Use the dashboard](/docs/tasks/dashboard#the-server).
@@ -69,7 +69,7 @@ From your laptop, the same over SSH:
 shipwick server install root@203.0.113.10
 ```
 
-It runs the installer on the server; the token is unchanged and not printed again, and the saved context keeps the one it has. Since 0.9.1 the hostnames the server was installed with are read from its `.env`, so they need not be given again. (The 0.9.0 CLI, run this way without them, started the agent without its hostnames and moved the context to the tunnel address: `cd /opt/shipwick && docker compose up -d` on the server and `shipwick login` put both back.) `--version v1.1.0` picks a release. A server with no connection is upgraded from a bundle of the newer release: see [Install on a server with no way out](/docs/tasks/corporate-network#install-on-a-server-with-no-way-out). See [Install on a server](/docs/getting-started/install#run-the-installer-from-your-laptop).
+It runs the installer on the server; the token is unchanged and not printed again, and the saved context keeps the one it has. Since 0.9.1 the hostnames the server was installed with are read from its `.env`, so they need not be given again. (The 0.9.0 CLI, run this way without them, started the agent without its hostnames and moved the context to the tunnel address: `cd /opt/shipwick && docker compose up -d` on the server and `shipwick login` put both back.) `--version v1.1.1` picks a release. A server with no connection is upgraded from a bundle of the newer release: see [Install on a server with no way out](/docs/tasks/corporate-network#install-on-a-server-with-no-way-out). See [Install on a server](/docs/getting-started/install#run-the-installer-from-your-laptop).
 
 What the installer does on an upgrade:
 
@@ -115,7 +115,7 @@ The walk from every release was made for 0.8; the rows for the releases since ar
 By default the installer installs the latest release. Pre-releases, such as release candidates, are never picked by default. To install a specific version:
 
 ```bash
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.1 sh
 ```
 
 Everything comes from that one release — the compose file, the images and the CLI — so the three always belong together.
@@ -203,6 +203,12 @@ After a server reboot, the agent brings every application back up according to i
 ## Release by release
 
 What each release does on its first start, what it changes for you, and what you may want to turn on. Coming from an older one, read every section from yours up.
+
+### Upgrading from 1.1.0 to 1.1.1
+
+A security release, and nothing to relearn: no migration, and nothing in `deploy.yaml`, the API or the CLI is added or taken away. Everything is built with Go 1.27.5, which fixes six vulnerabilities of the standard library that the agent and the CLI of 1.1.0 reach; the proxy is Caddy 2.11.9, and the socket proxy's image moves with the release's compose file. Upgrade the CLI on laptops and in CI too.
+
+Two answers of the agent are corrected. Behind a proxy that re-signs TLS, the check of the Cloudflare token trusts the authorities of [`SHIPWICK_CA_FILE`](/docs/reference/agent-configuration#shipwick-ca-file), and no longer reports a working token as one it could not check. `POST /import` while a promotion runs answers `409 PROMOTION_IN_PROGRESS`; it was `200` with an import that never began.
 
 ### Upgrading from 1.0 to 1.1
 
@@ -477,10 +483,10 @@ shipwick upgrade
 ```
 
 ```text
-✓ Upgraded shipwick v0.3.1 → v1.1.0
+✓ Upgraded shipwick v0.3.1 → v1.1.1
   /usr/local/bin/shipwick
 
-The server runs v1.1.0, the latest release.
+The server runs v1.1.1, the latest release.
 ```
 
 The latest release is downloaded from GitHub and verified against its `checksums.txt` before the binary is swapped; nothing changes if the checksum does not match. Since 0.8, where cosign (2.5 or later) is installed, `checksums.txt` is verified against the release's signature first, and a release from 0.8.0 on that has no signature is refused; without cosign the command says that the signature was not checked. See [Verify a release](/docs/tasks/verify-a-release). The command then compares the server's version with the release. When the server is behind, it says so and prints the installer line to run there; a server it cannot reach is one dim line, not an error. `shipwick upgrade --check` reports and changes nothing.
@@ -492,10 +498,10 @@ A `shipwick` from Homebrew is left to Homebrew — the command prints `Upgrade w
 In CI, pin the version in the installer line instead, and move it when you mean to:
 
 ```bash
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.1 sh -s -- --cli
 ```
 
-The [GitHub Action](/docs/tasks/deploy-from-ci) takes the same pin as `version: v1.1.0`. If `shipwick` is newer than the agent and uses an operation the agent does not have, it says so: `The agent does not know this operation — it is probably older than this shipwick.` `shipwick server status` shows both versions, and `shipwick doctor` compares both with the latest release.
+The [GitHub Action](/docs/tasks/deploy-from-ci) takes the same pin as `version: v1.1.1`. If `shipwick` is newer than the agent and uses an operation the agent does not have, it says so: `The agent does not know this operation — it is probably older than this shipwick.` `shipwick server status` shows both versions, and `shipwick doctor` compares both with the latest release.
 
 ## If you installed without the installer
 

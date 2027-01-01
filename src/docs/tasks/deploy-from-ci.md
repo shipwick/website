@@ -90,7 +90,7 @@ jobs:
 | `file` | The `deploy.yaml` to deploy. One path per line deploys several applications in order, stopping at the first failure (`-f`, repeated); `--image` then does not apply | `deploy.yaml` |
 | `applications` | The applications of a `shipwick.yaml` to deploy, one name per line or separated by spaces (`shipwick deploy <name>...`). Needs shipwick 0.8.0 or later | every application in the file |
 | `env-file` | A `NAME=value` file that fills in `${NAME}` placeholders before the file is sent (`--env-file`). One path per line. Not needed for values stored on the server with `shipwick secret set` | |
-| `version` | The release of the CLI to use, such as `v1.1.0` | the latest release |
+| `version` | The release of the CLI to use, such as `v1.1.1` | the latest release |
 | `no-wait` | Start the deployment and return at once (`--no-wait`) | `false` |
 | `check-only` | For testing the action: download and verify the CLI, print its version, stop | `false` |
 
@@ -173,7 +173,7 @@ Use a token with the deploy role, or create one with: shipwick token create <nam
 set -eu
 
 # Install shipwick. Pin the version so the pipeline does not change under you.
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.1 sh -s -- --cli
 
 # SHIPWICK_AGENT_URL and SHIPWICK_AGENT_TOKEN (a deploy token) come from the
 # CI system's secret store, as environment variables.
