@@ -107,7 +107,7 @@ Whether a certificate was supplied or obtained, the agent reports what a visitor
 
 ```text
 HOSTNAME            CERTIFICATE
-www.example.com     waiting for DNS: does not resolve yet; add an A record: www.example.com → 62.238.109.115 (DNS only, not proxied)
+www.example.com     waiting for DNS: does not resolve yet; add an A record: www.example.com → 203.0.113.10 (DNS only, not proxied)
 new.example.com     being obtained: the proxy has no certificate for it yet; HTTPS connections to it fail until it does
 shop.example.com    being obtained: the proxy has no certificate for it yet: Let's Encrypt could not connect to the server on port 443 (tls-alpn-01): a firewall in front of it?
 old.example.com     expires in 9 days, on 2026-03-10 (Let's Encrypt E7)

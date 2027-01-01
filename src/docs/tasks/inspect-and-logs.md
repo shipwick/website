@@ -67,7 +67,7 @@ shipwick status my-api
 shipwick status my-api --verbose   # also the certificates that are in order
 ```
 
-The output has five parts.
+The output comes in parts.
 
 **Summary.** The status, the active version with its deployment number, the image, the URL, healthy replicas, live CPU and memory, the health check, the limits and, for an application with volumes, its backups. An excerpt:
 
@@ -88,7 +88,7 @@ An application with volumes has a `Backups` line: the schedule from `backups` in
 
 ```text
 HOSTNAME            CERTIFICATE
-www.example.com     waiting for DNS: does not resolve yet; add an A record: www.example.com → 62.238.109.115 (DNS only, not proxied)
+www.example.com     waiting for DNS: does not resolve yet; add an A record: www.example.com → 203.0.113.10 (DNS only, not proxied)
 new.example.com     being obtained: the proxy has no certificate for it yet; HTTPS connections to it fail until it does
 old.example.com     expires in 9 days, on 2026-03-10 (Let's Encrypt E7)
 ```
@@ -240,7 +240,7 @@ Log archive     1.1 KB of 1 GB, 1 entry, kept 14 days
 
 | `Proxy` | Meaning |
 |---|---|
-| `ok  serving N domains` | The agent reaches Caddy and has configured N domains |
+| `ok  serving N routes` | The agent reaches Caddy and has configured N routes |
 | `unreachable`, with an error | The agent cannot reach Caddy's admin endpoint |
 | `not configured` | `SHIPWICK_CADDY_ADMIN` is not set on the agent. Domains are recorded but not served |
 

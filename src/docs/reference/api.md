@@ -66,7 +66,7 @@ A `deploy` token may be **limited to applications**. It then has the `deploy` ro
 }
 ```
 
-An endpoint that takes `deploy` and is not about one application is refused to a limited token in the same way, without `application` in the details; there is none today. So is a document without a name that can be read — not YAML, no `name`, not a valid name — with a message that ends in `and the document does not name an application`; a token that is not limited gets the `400 INVALID_CONFIG` of the document instead. The role is judged first: what takes `admin` is `403 FORBIDDEN` for a limited token as for any other `deploy` token. `read` and `admin` tokens cannot be limited.
+An endpoint that takes `deploy` and is not about one application is refused to a limited token in the same way, without `application` in the details. So is a document without a name that can be read — not YAML, no `name`, not a valid name — with a message that ends in `and the document does not name an application`; a token that is not limited gets the `400 INVALID_CONFIG` of the document instead. The role is judged first: what takes `admin` is `403 FORBIDDEN` for a limited token as for any other `deploy` token. `read` and `admin` tokens cannot be limited.
 
 There are two kinds of token. The **root token** is the one the agent is configured with: `SHIPWICK_AGENT_TOKEN`, or the one generated on first start. It has the `admin` role and the name `root`, is not stored in the database and cannot be revoked through the API. Every other token is created with [`POST /tokens`](#post-tokens), named, given a role, optionally a list of applications and a time at which it expires, and shown exactly once. Since 0.7 its applications and its expiry can be changed with [`PUT /tokens/:name`](#put-tokens-name); its role and its value cannot.
 
@@ -137,7 +137,7 @@ Failure. `details` is always an object, empty when there is nothing to add:
 }
 ```
 
-Six kinds of response have no envelope: `204 No Content` from `DELETE`, from the volume restore and from setting a secret or a registry credential; the NDJSON stream of followed logs; a tar archive, which is the body of `GET` and `PUT …/volumes/:volume/archive` both ways and of a backup's archive; the export that `POST /export` streams; the CSV or NDJSON that `GET /audit/export` streams; and the Prometheus text of `GET /metrics`. Errors are the JSON envelope everywhere.
+Some responses have no envelope: `204 No Content` from `DELETE`, from the volume restore and from setting a secret or a registry credential; the NDJSON stream of followed logs; a tar archive, which is the body of `GET` and `PUT …/volumes/:volume/archive` both ways and of a backup's archive; the export that `POST /export` streams; the CSV or NDJSON that `GET /audit/export` streams; and the Prometheus text of `GET /metrics`. Errors are the JSON envelope everywhere.
 
 ## Error codes
 
@@ -357,7 +357,7 @@ Since 0.9 there are three more, each present only when there is something to say
 "proxy": { "enabled": true, "reachable": true, "error": "", "routes": 4, "dns_challenge": false,
            "networks_missing": ["shipwick-control"] },
 "kernel_limits": { "neighbour_table": 1024 },
-"cloudflare": { "checked_at": "2026-10-11T09:00:00Z", "ok": false, "address": "2a01:4f8:1c1b:5e07::1",
+"cloudflare": { "checked_at": "2026-10-11T09:00:00Z", "ok": false, "address": "2001:db8::10",
                 "zones": [ { "name": "example.com", "dns_edit": true }, { "name": "shipwick.com", "dns_edit": false } ],
                 "problems": [ "the token cannot edit DNS records of shipwick.com: it needs Zone → DNS → Edit (DNS Settings, DNS Firewall and DNS Views are other permissions)" ] }
 ```
@@ -447,14 +447,14 @@ curl -X POST …/server/cloudflare/verify
 { "data": {
   "checked_at": "2026-10-11T09:00:00Z",
   "ok": false,
-  "address": "2a01:4f8:1c1b:5e07::1",
+  "address": "2001:db8::10",
   "zones": [ { "name": "example.com", "dns_edit": true },
              { "name": "shipwick.com", "dns_edit": false } ],
   "problems": [ "the token cannot edit DNS records of shipwick.com: it needs Zone → DNS → Edit (DNS Settings, DNS Firewall and DNS Views are other permissions)" ]
 } }
 ```
 
-`ok` is true when the token is valid and active, sees at least one zone and can edit the DNS records of every zone it sees; `problems` is then empty. `address` is the address Cloudflare saw the check come from — the one an IP filter on the token has to name — or `""` when it could not be learned. `problems` are sentences a person acts on, one per thing that is wrong: `Cloudflare refuses the token from this server's address 2a01:…: an IP filter on the token must name that address, or the token is not valid (Cloudflare answered HTTP 403, code 10000: Authentication error)` — the two cannot be told apart from Cloudflare's answer; `the token is not valid (…)`; `the token is disabled: …`; `the token cannot list zones: it needs Zone → Zone → Read (…)`; `no zone is visible to the token: …`; the one above for a zone it cannot edit; `the check record _shipwick-check.<zone> was created and could not be removed: delete that TXT record by hand (…)`; `Cloudflare's API could not be reached from this server: …`; and `the token sees more than 50 zones, and only those were checked: …`. Nothing of the token itself is in the result, in the log or in any error.
+`ok` is true when the token is valid and active, sees at least one zone and can edit the DNS records of every zone it sees; `problems` is then empty. `address` is the address Cloudflare saw the check come from — the one an IP filter on the token has to name — or `""` when it could not be learned. `problems` are sentences a person acts on, one per thing that is wrong: `Cloudflare refuses the token from this server's address 2001:db8::10: an IP filter on the token must name that address, or the token is not valid (Cloudflare answered HTTP 403, code 10000: Authentication error)` — the two cannot be told apart from Cloudflare's answer; `the token is not valid (…)`; `the token is disabled: …`; `the token cannot list zones: it needs Zone → Zone → Read (…)`; `no zone is visible to the token: …`; the one above for a zone it cannot edit; `the check record _shipwick-check.<zone> was created and could not be removed: delete that TXT record by hand (…)`; `Cloudflare's API could not be reached from this server: …`; and `the token sees more than 50 zones, and only those were checked: …`. Nothing of the token itself is in the result, in the log or in any error.
 
 A check writes, so the agent refuses one within a minute of the last; two requests at once share one check. The request needs the `admin` role and is recorded in the [audit trail](#get-audit) as `cloudflare.verify`. `shipwick doctor` with an `admin` token makes this request, and reads `GET /server` with any other. See [Put Cloudflare in front of the server](/docs/tasks/cloudflare#check-it).
 
@@ -1204,7 +1204,7 @@ The application's own feed, newest first: crashes, restarts, health changes, rec
 
 The `probe` event of a deployment, since 0.9, is not in this feed either; it belongs to its deployment, see [Deployment events](#deployment-events). `type` is `supervisor`, `app` (stops, starts and restored volumes: `Application stopped by ci`, `Volume data restored from a backup (12.5 MB)`) or `job` (a run that went wrong, with `level: "warn"`: `Job nightly-report failed (exit 1)`, `Job nightly-report timed out after 1h`, `Command pg_dump failed (exit 1)`). A run that succeeds records nothing. Two more types exist: `alert`, an [alert](#get-server) about the application, with level `warn` or `error` when it is raised and `info` when it is cleared; and `backup`, a [backup](#get-applications-name-backups) that failed (`Backup #12 failed: …`), a verification either way, and an application that was stopped for a backup and started again. Backups that succeed record nothing.
 
-A replaced container that did not exit within its `deploy.stop_timeout` and was killed is an `app` event at level `warn`: `The replaced container shipwick_my-api_6_1 did not exit within 10s of SIGTERM and was killed. To let it finish its requests, handle SIGTERM in the application; to give it longer, set deploy.stop_timeout`.
+A replaced container that did not exit within its `deploy.stop_timeout` and was killed is an `app` event at level `warn`: `The replaced container shipwick_my-api_6_1 did not exit within 10s of SIGTERM and was killed. If its process has no handler for SIGTERM, set init: true and the signal ends it at once; to let it finish its requests, handle SIGTERM in the application; to give it longer, set deploy.stop_timeout`. With [`init: true`](/docs/reference/deploy-yaml#init) set already, the advice is `It runs under an init process, so the signal reached it: to give it longer, set deploy.stop_timeout`.
 
 Deployment events are not in this feed. They belong to their deployment and are returned by `GET /deployments/:id`.
 
@@ -1767,7 +1767,7 @@ Each parameter narrows the others.
 | `status`, `code` | The HTTP status of the answer, and the error code of one that was not 2xx |
 | `detail` | What was started (`deployment 12`, `run 4`, `backup 7`, `export 3`), or what was asked for: a created token's role, applications and expiry; the volume of a backup download; `stopped` and `overwrite` of an import; the applications of an export |
 
-Actions: `deploy`, `redeploy`, `rollback`, `stop`, `start`, `application.delete`, `run`, `job.run`, `image.upload`, `static.upload`, `backup.create`, `backup.verify`, `backup.restore`, `backup.download`, `backup.delete`, `server.backup`, `backup.adopt`, `volume.download`, `volume.restore`, `volume.delete`, `secret.set`, `secret.delete`, `registry.login`, `registry.logout`, `certificate.set`, `certificate.delete`, `token.create`, `token.update`, `token.revoke`, `key.rotate`, `export.download` (`POST /export`), `export.create` (`POST /exports`), `import`, `standby.pull`, `standby.promote`, `audit.export`, and `signin`, `signout`, `access.grant`, `access.revoke` and `access.signout`, which are described with [their endpoints](#post-auth-exchange). Every endpoint that is not a `GET` is recorded, except `validate` and `images/missing`, which change nothing; of the `GET`s, the three that hand data out whole — a volume's archive, a backup's, and the export of this trail — are.
+Actions: `deploy`, `redeploy`, `rollback`, `stop`, `start`, `application.delete`, `run`, `job.run`, `image.upload`, `static.upload`, `backup.create`, `backup.verify`, `backup.restore`, `backup.download`, `backup.delete`, `server.backup`, `backup.adopt`, `volume.download`, `volume.restore`, `volume.delete`, `secret.set`, `secret.delete`, `registry.login`, `registry.logout`, `certificate.set`, `certificate.delete`, `token.create`, `token.update`, `token.revoke`, `key.rotate`, `cloudflare.verify`, `export.download` (`POST /export`), `export.create` (`POST /exports`), `import`, `standby.pull`, `standby.promote`, `audit.export`, and `signin`, `signout`, `access.grant`, `access.revoke` and `access.signout`, which are described with [their endpoints](#post-auth-exchange). Every endpoint that is not a `GET` is recorded, except `validate` and `images/missing`, which change nothing; of the `GET`s, the three that hand data out whole — a volume's archive, a backup's, and the export of this trail — are.
 
 Not recorded: reading; a request without a valid token, which has no actor (it is in the agent's log, and counted by the rate limit); what the agent does on its own, such as scheduled jobs, backups and exports, and restarts by the supervisor. Nothing from a request's body is kept except names: no `env`, no secret's value, no command, no passphrase.
 

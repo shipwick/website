@@ -28,7 +28,7 @@ Between `docker/build-push-action` and `shipwick/deploy`:
 | Setting | |
 |---|---|
 | `image-ref` | The image the build step just pushed, by the same reference the deploy step gets. Scan what you deploy, not a sibling tag |
-| `severity` | The findings that count. `CRITICAL,HIGH` stops the job for those two and lists the rest without stopping it; the default lists every severity |
+| `severity` | The findings that count. `CRITICAL,HIGH` reports those two and leaves the rest out of the table; the default is every severity |
 | `ignore-unfixed` | Leave out findings the distribution has not published a fix for. Without it, a base image with an open CVE and no fix blocks every deployment until upstream moves, and the job fails for something no rebuild can change |
 | `exit-code` | `'1'` makes a finding of the chosen severities fail the step, and with it the job. The default, `0`, reports and goes on, which is a log, not a gate |
 
@@ -36,7 +36,7 @@ The output is Trivy's table, in the job's log, one row per finding with the pack
 
 ## A complete workflow
 
-Build, push, scan, deploy. A finding of the chosen severities fails `scan`, and `shipwick/deploy` never runs:
+Build, push, scan, deploy. A finding of the chosen severities fails the scan step, and `shipwick/deploy` never runs:
 
 ```yaml
 name: Deploy
@@ -53,13 +53,13 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           push: true
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
@@ -118,7 +118,7 @@ jobs:
         env:
           SHIPWICK_AGENT_URL: https://agent.example.com
           SHIPWICK_AGENT_TOKEN: ${{ secrets.SHIPWICK_READ_TOKEN }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

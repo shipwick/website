@@ -7,7 +7,7 @@ description: Enable the Shipwick dashboard on a hostname, sign in with a token o
 
 The dashboard shows in a browser what `shipwick` shows in a terminal, and offers the everyday actions: deploy a new application or another version, roll back, stop, start, delete, run a job or a command, take, verify and restore a backup, store a secret, log the server in to a registry, supply a certificate, manage tokens and who may sign in, read and export the audit trail, rotate the encryption key, download an export, import one, and promote a standby.
 
-This page covers enabling it, signing in, how it is laid out, what each page and tab shows, the output of containers that ended, deploying a new application from it and changing the configuration of one, what each role can do, using it without a mouse, several servers in one dashboard, and how it handles the API token. The layout described here is the one of 0.6; what 0.7 added is marked as such.
+This page covers enabling it, signing in, how it is laid out, what each page and tab shows, the output of containers that ended, deploying a new application from it and changing the configuration of one, what each role can do, using it without a mouse, several servers in one dashboard, and how it handles the API token. The layout is the one the dashboard has had since 0.6; what a later release added is marked with that release.
 
 The dashboard is a client of the agent's HTTP API and nothing more. It has no database and keeps no state of its own. Anything it does, `shipwick` and `curl` can do too.
 

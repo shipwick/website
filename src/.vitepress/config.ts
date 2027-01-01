@@ -53,7 +53,7 @@ export default defineConfig({
         operatingSystem: 'Linux',
         description,
         url: site,
-        downloadUrl: `/releases`,
+        downloadUrl: `${repo}/releases`,
         softwareVersion: version,
         license: 'https://www.apache.org/licenses/LICENSE-2.0',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -210,7 +210,7 @@ export default defineConfig({
 
     footer: {
       message: 'Released under the <a href="https://github.com/shipwick/shipwick/blob/main/LICENSE">Apache License 2.0</a>.',
-      copyright: 'Copyright © 2026 The Shipwick Authors',
+      copyright: `Copyright © 2026–${new Date().getFullYear()} The Shipwick Authors`,
     },
   },
 })

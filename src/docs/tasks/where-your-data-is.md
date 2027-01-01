@@ -11,7 +11,7 @@ The short version: everything the agent knows is in one directory on the server,
 
 ## Before you begin
 
-- The layout below is the installer's: the agent, the proxy and the dashboard as containers under `/opt/shipwick`, with the agent's data in the Docker volume `shipwick_agent-data`. An agent installed [from a package](/docs/getting-started/install-from-a-package) runs as a host process with the same data directory and its settings in `/etc/shipwick/agent.env`; the proxy and the dashboard are containers there as well.
+- The layout below is the installer's: the agent, the proxy, the dashboard and, since 1.1, the [socket proxy](/docs/tasks/less-than-the-docker-socket) as containers under `/opt/shipwick`, with the agent's data in the Docker volume `shipwick_agent-data`. An agent installed [from a package](/docs/getting-started/install-from-a-package) runs as a host process with the same data directory and its settings in `/etc/shipwick/agent.env`; the proxy and the dashboard are containers there as well.
 - The agent drives Docker — since 1.1 through a socket proxy, which passes a request to create a container all the same. Whoever is root on the server, or holds an `admin` token, can read everything described here, in clear; see [Security](/docs/security#trust-model). The protections below are about copies: a backup, a snapshot, a disk, a file that left the server.
 
 ## What is stored on the server, and where
@@ -59,13 +59,13 @@ Everything else leaves because a setting says so:
 
 | To | What | When |
 |---|---|---|
-| The webhook URL (`SHIPWICK_WEBHOOK_URL`) | Deployment outcomes and applications going down or recovering: the application's name, the version, the outcome. Signed with `SHIPWICK_WEBHOOK_SECRET` when set | Each event |
+| The webhook URL (`SHIPWICK_WEBHOOK_URL`) | Deployment outcomes, applications going down or recovering, failed jobs and backups, certificates about to expire, and alerts: the names concerned, the version, what happened. Signed with `SHIPWICK_WEBHOOK_SECRET` when set | Each event |
 | The S3 bucket (`SHIPWICK_BACKUP_S3_*`) | Backups and exports, encrypted with the passphrase before they are sent | On the schedules you set |
 | The certificate authority (`SHIPWICK_ACME_DIRECTORY`, Let's Encrypt by default) | The hostnames you serve, for their certificates | When a certificate is needed or renewed |
 | Cloudflare's API (`SHIPWICK_CLOUDFLARE_API_TOKEN`) | DNS records for the certificate challenge; and a check of what the token may do, when the agent starts and when `shipwick doctor` asks, at most once a minute | Only with the token set |
 | The sign-in provider (`SHIPWICK_OIDC_*`) | The sign-in itself; the client secret goes to the provider's token endpoint and nowhere else | Each sign-in |
 | The registries your images name | Image pulls, with the stored credential for that registry | Deployments, rollbacks, jobs |
-| The resolvers of `SHIPWICK_DNS_RESOLVERS`, public ones by default | Whether a hostname points at the server | When a certificate has not arrived and the agent says why |
+| The resolvers of `SHIPWICK_DNS_RESOLVERS`, public ones by default | Whether a hostname points at the server | Before the proxy serves a hostname, and again when the routes are brought up to date, at most every 30 seconds; about every 10 seconds while a hostname does not point here yet |
 
 An outbound proxy, when the server has one, carries all of it; see [Run behind a corporate proxy or without internet](/docs/tasks/corporate-network). The CLI asks GitHub for the latest release only when you run `shipwick upgrade`, `shipwick doctor` or `shipwick server bundle`. The dashboard makes no request to any third party, and the browser never talks to the agent: the dashboard's own server relays.
 

@@ -99,6 +99,6 @@ The dashboard shows the new key the same way, once, with the line to put into `/
 
 - [Security](/docs/security#key-rotation): what the key protects, and what it does not.
 - [Keep the encryption key off the server's disk](/docs/tasks/key-off-the-disk): the key from a secret manager at start-up, and the rotation that follows from it.
-- [`shipwick server rotate-key`](/docs/reference/cli#server-rotate-key) in the CLI reference, and [`POST /server/rotate-key`](/docs/reference/api) in the API reference.
+- [`shipwick server rotate-key`](/docs/reference/cli#server-rotate-key) in the CLI reference, and [`POST /server/rotate-key`](/docs/reference/api#post-server-rotate-key) in the API reference.
 - [Back up and restore volumes](/docs/tasks/backups), including the agent's own state.
 - [Create tokens for CI and teammates](/docs/tasks/tokens): the root token is a different credential, and is changed by setting a new `SHIPWICK_AGENT_TOKEN`.
