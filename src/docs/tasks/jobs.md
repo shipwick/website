@@ -180,7 +180,7 @@ Deleting expired sessions...
 Error: connection refused (postgres:5432)
 ```
 
-Without `--run`, the last run is shown. `--run <id>` picks another; the ids are in the run history (`GET /applications/my-api/runs`, or the dashboard's Jobs section). Two names stand for runs that have no job in `deploy.yaml`: `pre-deploy` shows the last pre-deploy command, `run` the last one-off command. A job that never ran answers `my-api has no runs of cleanup yet.`
+Without `--run`, the last run is shown. `--run <id>` picks another; the ids are in the run history (`GET /applications/my-api/runs`, or the dashboard's Jobs tab). Two names stand for runs that have no job in `deploy.yaml`: `pre-deploy` shows the last pre-deploy command, `run` the last one-off command. A job that never ran answers `my-api has no runs of cleanup yet.`
 
 ## Run a command by hand
 
@@ -216,7 +216,7 @@ A run's output goes through Docker's default log driver whatever `logging` in `d
 
 ## The dashboard
 
-An application's page has a Jobs section: every job with its schedule (marked UTC), its last run and outcome, and its next run relative to now, `Not while stopped` for a stopped application. **Run now** starts a job; the run history lists pre-deploy, scheduled and one-off runs alike, filterable by job, and opens a run's output, following it every second until it finishes. **Run command** is an editor with one field per argument, because the API takes an array and never a shell string. Both actions need the `deploy` role. See [Use the dashboard](/docs/tasks/dashboard).
+An application's page has a Jobs tab: every job with its schedule (marked UTC), its last run and outcome, and its next run relative to now, `Not while stopped` for a stopped application. **Run now** starts a job; the run history lists pre-deploy, scheduled and one-off runs alike, filterable by job, and opens a run's output, following it every second until it finishes. **Run command** is an editor with one field per argument, because the API takes an array and never a shell string. Both actions need the `deploy` role. See [Use the dashboard](/docs/tasks/dashboard).
 
 ## From a script
 

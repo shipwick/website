@@ -86,7 +86,7 @@ Both ask first; `--yes` skips the question. Deployments already made keep the va
 
 ## The dashboard and the API
 
-The dashboard's Secrets page stores, replaces and removes the server's secrets; the value is cleared from the page as soon as the request is sent. Through the API, `application` is a field of the body of `PUT /secrets/:name`, a query parameter of `DELETE /secrets/:name` and a field of every entry of `GET /secrets`, `""` for the server's; see [`GET /secrets`](/docs/reference/api#get-secrets) in the API reference.
+The dashboard's Secrets page stores, replaces and removes secrets, the server's and, since 0.9, those of one application; the value is cleared from the page as soon as the request is sent. Through the API, `application` is a field of the body of `PUT /secrets/:name`, a query parameter of `DELETE /secrets/:name` and a field of every entry of `GET /secrets`, `""` for the server's; see [`GET /secrets`](/docs/reference/api#get-secrets) in the API reference.
 
 ## What's next
 

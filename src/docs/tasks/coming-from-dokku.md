@@ -53,7 +53,7 @@ Dokku receives the source and builds it on the server, with Herokuish buildpacks
 
 Two things a Dockerfile-based Dokku deployment did are now yours to say. Dokku read the ports from `EXPOSE`, or mapped `http:80:5000` when there was none; here `port` says what the container listens on, and `domain` says what it is served at. And Dokku passed config variables into a Dockerfile build only with `docker-options:add my-app build '--build-arg …'`; Shipwick's build takes the Dockerfile as it is, with no arguments, and `env` reaches the application at run time only. A value the build needs is written in the Dockerfile.
 
-## Configuration: config:set becomes env, and secrets become ${NAME}
+## Configuration: config:set becomes env, and secrets become `${NAME}` {#configuration-config-set-becomes-env-and-secrets-become}
 
 `dokku config:set my-app APP_ENV=prod` becomes a line under `env`, in the file, in the repository. A password does not belong there, and is written as a placeholder and stored on the server once:
 
@@ -167,7 +167,7 @@ health:
   start_period: 30s       # what app.json's wait and attempts bought
 ```
 
-The agent asks the replica itself; nothing in the image is needed. `tcp: 5432` for a port that must accept a connection, `command: ["pg_isready", "-U", "postgres"]` for a command inside the replica. The check does more here than deciding a deployment: a replica carries the application's name on the network only while it passes, and one that fails is restarted by the supervisor. `checks:disable`, which Dokku warns causes downtime, has a counterpart in leaving `health` out, with the same effect on a rollout: a replica without a check is taken for ready as soon as it runs. See [Health checks and supervision](/docs/concepts/health-and-supervision).
+The agent asks the replica itself; nothing in the image is needed. `tcp: 5432` for a port that must accept a connection, `command: ["pg_isready", "-U", "postgres"]` for a command inside the replica. The check does more here than deciding a deployment: a replica carries the application's name on the network only while it passes, and one that fails is restarted by the supervisor. `checks:disable`, which Dokku warns causes downtime, has a counterpart in leaving `health` out, with the same effect on a rollout: a replica without a check is taken for ready once it has stayed up for three seconds. See [Health checks and supervision](/docs/concepts/health-and-supervision).
 
 ## Ports: ports:add becomes port and domain, or publish
 

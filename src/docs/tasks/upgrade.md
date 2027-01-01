@@ -5,7 +5,7 @@ description: Upgrade the agent, Caddy setup and dashboard by running the install
 
 # Upgrade Shipwick
 
-You upgrade a Shipwick server by running the installer again, on the server or from your laptop over SSH, and a CLI elsewhere with `shipwick upgrade`. This page covers what the installer changes, what it leaves alone, what an upgrade does from each release and what it costs, how to choose a version and how to go back, what happens to your applications and to a running deployment while the agent restarts, how the server says that a newer release exists, what the upgrades to 1.1, 1.0, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 and 0.3 do on first start and what you may want to turn on afterwards, and how to upgrade the CLI on laptops and in CI.
+You upgrade a Shipwick server by running the installer again, on the server or from your laptop over SSH, and a CLI elsewhere with `shipwick upgrade`. This page covers what the installer changes, what it leaves alone, what an upgrade does from each release and what it costs, how to choose a version and how to go back, what happens to your applications and to a running deployment while the agent restarts, how the server says that a newer release exists, what the upgrade to each release does on first start and what you may want to turn on afterwards, and how to upgrade the CLI on laptops and in CI.
 
 ## Read the changelog first
 
@@ -69,7 +69,7 @@ From your laptop, the same over SSH:
 shipwick server install root@203.0.113.10
 ```
 
-It runs the installer on the server; the token is unchanged and not printed again, and the saved context keeps the one it has. Since 0.9.1 the hostnames the server was installed with are read from its `.env`, so they need not be given again. (The 0.9.0 CLI, run this way without them, started the agent without its hostnames and moved the context to the tunnel address: `cd /opt/shipwick && docker compose up -d` on the server and `shipwick login` put both back.) `--version v0.4.1` picks a release. A server with no connection is upgraded from a bundle of the newer release: see [Install on a server with no way out](/docs/tasks/corporate-network#install-on-a-server-with-no-way-out). See [Install on a server](/docs/getting-started/install#run-the-installer-from-your-laptop).
+It runs the installer on the server; the token is unchanged and not printed again, and the saved context keeps the one it has. Since 0.9.1 the hostnames the server was installed with are read from its `.env`, so they need not be given again. (The 0.9.0 CLI, run this way without them, started the agent without its hostnames and moved the context to the tunnel address: `cd /opt/shipwick && docker compose up -d` on the server and `shipwick login` put both back.) `--version v1.1.0` picks a release. A server with no connection is upgraded from a bundle of the newer release: see [Install on a server with no way out](/docs/tasks/corporate-network#install-on-a-server-with-no-way-out). See [Install on a server](/docs/getting-started/install#run-the-installer-from-your-laptop).
 
 What the installer does on an upgrade:
 
@@ -115,7 +115,7 @@ The walk from every release was made for 0.8; the rows for the releases since ar
 By default the installer installs the latest release. Pre-releases, such as release candidates, are never picked by default. To install a specific version:
 
 ```bash
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v0.4.1 sh
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh
 ```
 
 Everything comes from that one release — the compose file, the images and the CLI — so the three always belong together.
@@ -125,7 +125,7 @@ Everything comes from that one release — the compose file, the images and the 
 Going back is the installer with that version:
 
 ```bash
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v0.7.0 sh
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.0.0 sh
 ```
 
 Two things can stand in the way, and since 0.8 the installer deals with both.
@@ -170,7 +170,7 @@ docker compose stop agent
 docker run --rm -v shipwick_agent-data:/data -v /root:/from:ro busybox sh -c '
   rm -f /data/shipwick.db-wal /data/shipwick.db-shm &&
   tar -xzf /from/shipwick-before-upgrade.tar.gz -C /data'
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v0.7.0 sh
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v0.8.1 sh
 ```
 
 The older agent then knows what the copy knows.
@@ -199,6 +199,10 @@ Supervision then resumes. The supervisor's state is held in memory, so every rep
 A job that was running when the old agent stopped is marked `interrupted` and its container removed; the job runs again at its next scheduled time. Firings that fell while the agent was down are not caught up.
 
 After a server reboot, the agent brings every application back up according to its restart policy. What an agent that is killed in the middle of each kind of deployment does is in [When things break](/docs/tasks/when-things-break#the-agent-is-killed).
+
+## Release by release
+
+What each release does on its first start, what it changes for you, and what you may want to turn on. Coming from an older one, read every section from yours up.
 
 ### Upgrading from 1.0 to 1.1
 
@@ -252,7 +256,7 @@ Several things behave differently without being asked:
 - **An image under `shipwick.local` must be the application's own**, in `deploy.yaml` and in a redeploy: a `deploy` token limited to one application could run another application's built image with this application's environment. The refusal names the application the image belongs to.
 - **A basic-auth username with braces is refused**, since the proxy read it as a placeholder, and every username reaches the proxy escaped like a header value. The `build` block refuses a key it does not know, as every other block does; `dockerfil: x` used to be dropped without a word.
 - **The API's and the dashboard's hostnames send `Strict-Transport-Security`**, and the CLI follows no redirect from the agent's URL. See [Security](/docs/security).
-- **The installer compares the images it pulled with the release's signed digests** and resolves `latest` once; see [Install on a server](/docs/getting-started/install#what-the-installer-does). Behind the socket proxy the agent makes one more call, `POST /images/<id>/tag`: take the `compose.socket-proxy.yml` of this version, or an upload the agent refuses leaves that call blocked. The authorization policy refuses a volume with driver options inline on a container's mount, and `MaskedPaths`/`ReadonlyPaths` lists; take the `docker-authz.rego` of this version too. See [Give the agent less than the Docker socket](/docs/tasks/less-than-the-docker-socket).
+- **The installer compares the images it pulled with the release's signed digests** and resolves `latest` once; see [Install on a server](/docs/getting-started/install#what-the-installer-does). Behind the socket proxy the agent makes one more call, `POST /images/<id>/tag`: take the `compose.socket-proxy.yml` of this version, or an upload the agent refuses leaves that call blocked. The authorization policy refuses a volume with driver options inline on a container's mount, and `MaskedPaths`/`ReadonlyPaths` lists; take the `docker-authz.rego` of this version too. From 1.1 on, the proxy and its list come with the release's own compose file. See [The Docker socket](/docs/tasks/less-than-the-docker-socket).
 - **The agent spends half the processor time it did on watching applications**; the figures are in [Health checks and supervision](/docs/concepts/health-and-supervision#the-supervisor).
 
 Three flags are renamed in the CLI: `shipwick traffic --requests` follows with `--follow` only (`-f` was `--follow` here and `--file` everywhere else but `logs`), `shipwick audit --lines` is `--tail` (`-n` is unchanged), and `shipwick server install --context` is `--name`, since the global `--context` was shadowed by it. `shipwick backups rm`, `shipwick registry logout` and `shipwick access revoke` ask before they act; `--yes` skips the question, and a script needs it. `shipwick server status` says when the CLI and the agent are of different minor versions, and which to upgrade. `shipwick server configure` and the installer accept `SHIPWICK_BACKUP_DIR`.
@@ -418,6 +422,7 @@ On laptops and in CI, upgrade the CLI as described below; the new commands need 
 ### Upgrading from 0.4 to 0.5
 
 0.5 changes the proxy's image and adds to what the agent stores; applications run as before. All three containers are recreated. The agent and the dashboard because their images changed, and the Caddy container because it is replaced with Shipwick's own build of Caddy, `ghcr.io/shipwick/caddy`: Caddy with the Cloudflare DNS module and nothing else added, pinned to the release like the other two. The proxy is away for the moment that takes, and established connections through it are cut; certificates and configuration are on volumes and stay, and the applications behind the proxy keep running.
+
 On its first start, before it serves requests, the new agent applies four schema migrations to `shipwick.db`, numbers 10 to 13: the registry credentials, the supplied certificates, the traffic samples, and the backups the agent takes. An older agent refuses a database whose schema is newer than it supports, so do not downgrade afterwards. Nothing is encrypted anew; registry passwords and certificate keys are encrypted with the same `encryption.key` as the environment values, and the key can now be [rotated](/docs/tasks/rotate-the-encryption-key).
 
 Two things the upgrade itself does differently from this release on:
@@ -487,10 +492,10 @@ A `shipwick` from Homebrew is left to Homebrew — the command prints `Upgrade w
 In CI, pin the version in the installer line instead, and move it when you mean to:
 
 ```bash
-curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v0.4.1 sh -s -- --cli
+curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli
 ```
 
-The [GitHub Action](/docs/tasks/deploy-from-ci) takes the same pin as `version: v0.4.1`. If `shipwick` is newer than the agent and uses an operation the agent does not have, it says so: `The agent does not know this operation — it is probably older than this shipwick.` `shipwick server status` shows both versions, and `shipwick doctor` compares both with the latest release.
+The [GitHub Action](/docs/tasks/deploy-from-ci) takes the same pin as `version: v1.1.0`. If `shipwick` is newer than the agent and uses an operation the agent does not have, it says so: `The agent does not know this operation — it is probably older than this shipwick.` `shipwick server status` shows both versions, and `shipwick doctor` compares both with the latest release.
 
 ## If you installed without the installer
 
@@ -507,7 +512,7 @@ If you built the images from source, rebuild them from the new checkout — sinc
 
 If the agent was installed from a package, install the newer package and run its compose command again — coming from 0.7 that command is not optional; see [Install from a package](/docs/getting-started/install-from-a-package#upgrade).
 
-If the agent runs as a plain binary, replace it with the new build and restart it. The first start of 0.3.0 creates `encryption.key` in `SHIPWICK_DATA_DIR`, or reads `SHIPWICK_ENCRYPTION_KEY` if you set it; the first starts of 0.4.0, 0.5, 0.6, 0.7 and 0.9 apply the migrations described above; 0.8, 0.10 and 1.0 apply none.
+If the agent runs as a plain binary, replace it with the new build and restart it. The first start of 0.3.0 creates `encryption.key` in `SHIPWICK_DATA_DIR`, or reads `SHIPWICK_ENCRYPTION_KEY` if you set it; the first starts of 0.4.0, 0.5, 0.6, 0.7 and 0.9 apply the migrations described above. A release not named here applies none, unless its changelog says so under *Changed*.
 
 ## What's next
 

@@ -72,8 +72,8 @@ Shipwick is for one server, by design. It schedules nothing across machines, run
 
 When one server is no longer enough, you have outgrown Shipwick. Until then, it is the whole platform.
 
-::: info Status: 1.0
-The current version is 1.1.0. From 1.0 on, `deploy.yaml`, the API and the files on the server change only with a migration and a documented upgrade, a minor release removes and renames nothing, and a 1.x CLI works against any 1.x agent: [Versions and compatibility](/docs/versions) says what that means in full, and the [changelog](https://github.com/shipwick/shipwick/blob/main/CHANGELOG.md) names every change.
+::: info Status: stable
+From 1.0 on, `deploy.yaml`, the API and the files on the server change only with a migration and a documented upgrade, a minor release removes and renames nothing, and a 1.x CLI works against any 1.x agent: [Versions and compatibility](/docs/versions) says what that means in full, and the [changelog](https://github.com/shipwick/shipwick/blob/main/CHANGELOG.md) names every change.
 :::
 
 ## How the documentation is organized
@@ -122,6 +122,7 @@ How to do one specific thing.
 - [Use the dashboard](/docs/tasks/dashboard)
 - [Run scheduled jobs and one-off commands](/docs/tasks/jobs)
 - [Call one application from another](/docs/tasks/call-another-application)
+- [Keep secrets on the server](/docs/tasks/secrets)
 - [Pull from private registries](/docs/tasks/private-registries)
 
 **Domains and HTTPS**
@@ -129,6 +130,7 @@ How to do one specific thing.
 - [Serve several hostnames and redirect www](/docs/tasks/several-hostnames)
 - [Share a hostname by path and configure the proxy](/docs/tasks/paths-and-proxy)
 - [Put Cloudflare in front of the server](/docs/tasks/cloudflare)
+- [Admit Cloudflare only](/docs/tasks/cloudflare-only)
 - [Use a certificate of your own](/docs/tasks/certificates)
 - [Expose a service that is not HTTP](/docs/tasks/non-http-services)
 
@@ -172,7 +174,7 @@ Every field, command, variable and endpoint.
 - [deploy.yaml](/docs/reference/deploy-yaml), and `shipwick.yaml` for several applications
 - [shipwick](/docs/reference/cli)
 - [Agent configuration](/docs/reference/agent-configuration)
-- [HTTP API](/docs/reference/api)
+- [REST API](/docs/reference/api)
 
 ### Security
 

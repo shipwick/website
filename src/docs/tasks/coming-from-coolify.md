@@ -11,7 +11,7 @@ The Coolify terms used here are the ones in Coolify's [documentation](https://co
 
 ## Before you begin
 
-- A new server with Shipwick installed and the CLI on your machine; see [Install on a server](/docs/getting-started/install). Shipwick's proxy takes ports 80 and 443, which Coolify's proxy holds on a server it manages, so the two do not share one. The move below runs both for a while and switches DNS at the end.
+- A new server with Shipwick installed and the CLI on your machine; see [Install on a server](/docs/getting-started/install). Shipwick's proxy takes ports 80 and 443, which Coolify's proxy holds on a server it manages, so the two cannot share a server. The move below runs both for a while and switches DNS at the end.
 - A registry, or Docker on your machine: with `build: .` in `deploy.yaml`, `shipwick deploy` builds the image where it runs and sends it to the server. Nothing is built on the server.
 
 ## What each Coolify concept becomes

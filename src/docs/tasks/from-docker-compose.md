@@ -71,7 +71,7 @@ publish:
 
 Publishing needs `deploy.strategy: recreate` and one replica, because a server port has one holder; 80 and 443 are the proxy's and are refused. A published port bypasses the host firewall the way it does under Compose, since both are Docker's `-p`. See [Expose a service that is not HTTP](/docs/tasks/non-http-services).
 
-## environment and env_file: secrets become ${NAME}
+## environment and env_file: secrets become `${NAME}` {#environment-and-env-file-secrets-become}
 
 `environment` is `env`, the same map. The difference is what happens to a password. A Compose `.env` or `env_file` sits on the server next to the file, in clear. Here a value that must not be in the file is written as `${NAME}` and stored on the server once, encrypted; the agent fills it in when it records the deployment, and nothing on your machine or in the repository holds it:
 

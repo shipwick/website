@@ -112,7 +112,7 @@ The proxy configuration names no container and no address. It names `<app>_<port
 
 ## What is stored
 
-The database has nineteen tables: `applications`, `deployments`, `deployment_replicas`, `events`, `tokens`, `metric_samples`, `job_runs`, `secrets`, `registries`, `certificates`, `traffic_samples`, `backup_runs`, `backup_installation`, since 0.6 `audit_log`, `access_rules`, `sessions` and `transfer_state`, and since 0.7 `log_archives` and `deployment_references`. Migrations are an append-only list tracked in `PRAGMA user_version`. Timestamps are fixed-width UTC text, so they sort lexicographically.
+The database has these tables: `applications`, `deployments`, `deployment_replicas`, `events`, `tokens`, `metric_samples`, `job_runs`, `secrets`, `registries`, `certificates`, `traffic_samples`, `backup_runs`, `backup_installation`, since 0.6 `audit_log`, `access_rules`, `sessions` and `transfer_state`, and since 0.7 `log_archives` and `deployment_references`. Migrations are an append-only list tracked in `PRAGMA user_version`. Timestamps are fixed-width UTC text, so they sort lexicographically.
 
 - **The full configuration of every deployment** is stored with it, as JSON. This is what makes a rollback "deploy the configuration of an older record again" rather than a separate code path.
 - **Environment values are encrypted in that JSON**, and the basic-auth passwords of the `proxy` block with them, and since 0.10 the `splunk-token` of the `logging` block; so are the stored secrets, the registry passwords, the keys of supplied certificates and the references below. Nothing else is. Names, images, domains, the variable names and a certificate's chain stay readable, so the file remains debuggable; only the values are ciphertext (AES-256-GCM). The key is `encryption.key` in the data directory, or `SHIPWICK_ENCRYPTION_KEY`. It lives next to the database rather than in it, so a copy of the database alone reveals no secrets, and it must be backed up with the database, which the agent does itself once a backup passphrase is set. The key can be rotated while the agent runs. The API masks the values in every response regardless. See [Security](/docs/security#secrets-at-rest).
@@ -188,5 +188,3 @@ Not yet:
 - Host mounts. `volumes` are named Docker volumes; a path on the host cannot be mounted.
 - The DNS challenge with a provider other than Cloudflare. The proxy carries the Cloudflare DNS module and nothing else, so a wildcard hostname in a zone hosted elsewhere needs a [certificate of your own](/docs/tasks/certificates).
 - Roles per application. A `deploy` token can be [limited to some applications](/docs/tasks/tokens#limit-a-token-to-some-applications), which narrows what it changes; it still reads everything, and that is not tenancy.
-
-Shipwick is for one server. An installation that outgrows one server has outgrown Shipwick.

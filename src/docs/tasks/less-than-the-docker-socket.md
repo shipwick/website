@@ -47,7 +47,7 @@ It is all the agent ever asks of Docker:
 | `GET /images/json`, `/images/<name>/json`, `/images/get` | Which images are here, and their layers; an image written into an export; which image each tag names, before an archive is loaded |
 | `POST /images/<id>/tag` | A tag an upload the agent refused had moved, pointed back at the image it named |
 | `DELETE /images/<name>` | Images no deployment can go back to; what a refused upload brought, by its ID |
-| `GET /networks/<name>`, `POST /networks/create` | The two networks, made at the first start; at every start, the subnets the API may be called from |
+| `GET /networks/<name>`, `POST /networks/create` | The installation's networks, made where they do not exist yet; at every start, the subnets the API may be called from |
 | `POST /networks/<name>/connect`, `/disconnect` | A replica's names on the services network |
 | `GET /volumes`, `POST /volumes/create`, `DELETE /volumes/<name>` | The volumes of applications |
 | `POST /auth` | A registry login is tried before it is stored |
@@ -56,7 +56,7 @@ It was found by reading the agent and confirmed by recording: every operation of
 
 ### What it takes away
 
-Everything in the Engine API that is not on the list: Swarm, plugins, builds, `commit`, `kill`, `restart`, `rename`, `update`, `export`, `top`, events, the prune endpoints, pushing and tagging images, removing networks.
+Everything in the Engine API that is not on the list: Swarm, plugins, builds, `commit`, `kill`, `restart`, `rename`, `update`, `export`, `top`, events, the prune endpoints, pushing images, removing networks.
 
 And, by a check the proxy makes on the body of a request, every bind mount: a container created with a directory of the server mounted (`-v /:/host`, `--mount type=bind`), with another container's volumes (`--volumes-from`), or a volume made of a directory (`o=bind`) is refused. The agent mounts named volumes only, so the one directory the proxy is told to allow does not exist. Each of the bind mounts was tried through the filtered socket and refused, as were Swarm, plugins, `kill`, `update`, `commit`, `network rm` and `system prune` (`scripts/test-socket-proxy.sh`).
 

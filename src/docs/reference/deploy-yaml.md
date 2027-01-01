@@ -460,7 +460,7 @@ env:
   LOG_LEVEL: info
 ```
 
-Values are stored on the server with the deployment. They are never logged and never echoed in validation errors. In every API response they are masked as `********`; the names are kept. Since 0.7 the mask is refused as a value: `"********"` cannot be an `env` value or a basic-auth password, so a configuration copied out of an answer cannot be deployed with it. [`shipwick config`](/docs/tasks/get-the-configuration-back) gives the file back with a value that referred to a stored secret as that `${NAME}` again, and every other value as the mask.
+Values are stored on the server with the deployment. They are never logged and never echoed in validation errors. In every API response they are masked as `********`; the names are kept. Since 0.7 the mask is refused as a value: `"********"` cannot be an `env` value or a basic-auth password, so a configuration copied out of an answer cannot be deployed with it. [`shipwick config`](/docs/tasks/get-the-configuration-back) gives the file back: a value that referred to a stored secret is that `${NAME}` again, since 0.8 a value that stood in the file as it was sent comes back as it is, and every other value is the mask.
 
 A value that must not be in the file is written as a [placeholder](#placeholders), `${DATABASE_PASSWORD}` above, and filled in by `shipwick` when you deploy.
 
@@ -672,7 +672,7 @@ The agent checks the rest before anything is started, so that a taken port is re
 Both come back as `400 INVALID_CONFIG`, like a validation error, from `deploy`, `redeploy` and `rollback` alike.
 
 ::: warning Published ports bypass the host firewall
-On most distributions Docker inserts its own iptables rules ahead of ufw's or firewalld's, so a port published on every address is reachable from the internet whatever the firewall says. Publish only what must be reachable from outside the server, bind it to a private address where one exists (`address: 10.0.0.5`, a VPN or private-network interface), and leave what only other applications need unpublished: they reach it by name on the `shipwick` network.
+On most distributions Docker inserts its own iptables rules ahead of ufw's or firewalld's, so a port published on every address is reachable from the internet whatever the firewall says. Publish only what must be reachable from outside the server, bind it to a private address where one exists (`address: 10.0.0.5`, a VPN or private-network interface), and leave what only other applications need unpublished: they reach it by name on the `shipwick-services` network.
 :::
 
 ### logging
@@ -1083,7 +1083,7 @@ The checks only the agent can make — a hostname, a path of one or a server por
 #
 # A built frontend needs no container: name the folder instead of an image and
 # Caddy serves it as it is. Only `name`, `static` and `domain` then apply, with
-# `aliases` and `redirects`; run the build before `shipwick deploy`.
+# `aliases`, `redirects`, `path` and `proxy`; run the build before `shipwick deploy`.
 #   name: web
 #   static: dist/
 #   domain: example.com
@@ -1116,7 +1116,7 @@ image: ghcr.io/company/my-api:1.4.2
 
 # The port your application listens on inside the container. It is never
 # published on the host; the reverse proxy reaches it over a private network.
-# Required when `domain` or `health` is set.
+# Required when `domain` or `health.path` is set.
 port: 8080
 
 # Public hostname. Shipwick configures Caddy to serve it over HTTPS.
@@ -1157,7 +1157,8 @@ replicas: 2
 # Environment variables. Values are stored on the server, never logged, and
 # masked in API responses. ${NAME} is filled in when you deploy, so that secrets
 # never have to be in this file: by the CLI from its environment or --env-file,
-# else by the agent from the secrets stored with `shipwick secret set NAME`.
+# else by the agent from the secrets stored with `shipwick secret set NAME`:
+# this application's own (--app my-api) first, the server's otherwise.
 # $${NAME} is a literal ${NAME}.
 # Other applications on the server are reached by name: postgres:5432.
 env:
@@ -1288,6 +1289,9 @@ deploy:
 #   options:
 #     gelf-address: udp://logs.example.com:12201
 #     tag: "{{.Name}}"
+# With splunk, the token is a credential: never handed out again, and best
+# kept as a secret on the server (shipwick secret set SPLUNK_TOKEN).
+#     splunk-token: ${SPLUNK_TOKEN}
 
 # Run from the new image, with the env above, after the pull and before any
 # replica of the new version starts — database migrations. A non-zero exit
@@ -1360,6 +1364,6 @@ apps:
 | An entry | A complete `deploy.yaml`, validated by the same rules, so every field on this page can be set in one, `path`, `proxy` and `backups` included; problems are reported with the entry's index in front, `apps[1].port`. Names must be unique within the file. `build` and `static` paths are relative to `shipwick.yaml`. |
 | `after` | A list of names of other entries in the file. An unknown name, an entry that waits for itself, or a cycle through several entries is an error on `apps[i].after`. |
 
-`shipwick deploy` uses the file when there is no `deploy.yaml` in the directory; `-f shipwick.yaml` names it explicitly, and it cannot be combined with other `-f` files. Since 0.8 `shipwick deploy api` deploys the named application of the file and nothing else, and `shipwick deploy api web` those two: `after` still orders the named ones, an application that is left out is not waited for and is assumed to be running, which the output says in one line, and `--image` applies when exactly one is named. `shipwick validate` takes the same names. See [`shipwick deploy`](/docs/reference/cli#some-applications-of-a-shipwick-yaml). Applications whose dependencies are done start at once, up to four at a time (`--parallel N`): `postgres` and `web` above start together, `api` when `postgres` has deployed. Every line of output carries the name of the application it belongs to. An application whose dependency did not deploy is skipped, the others finish, and the command exits non-zero if any failed or was skipped. `${NAME}` placeholders work in every entry, `--image` does not apply, and `shipwick validate` checks the file and prints the order.
+`shipwick deploy` uses the file when there is no `deploy.yaml` in the directory; `-f shipwick.yaml` names it explicitly, and it cannot be combined with other `-f` files. Since 0.8 `shipwick deploy api` deploys the named application of the file and nothing else, and `shipwick deploy api web` those two: `after` still orders the named ones, an application that is left out is not waited for and is assumed to be running, which the output says in one line, and `--image` applies when exactly one is named. `shipwick validate` takes the same names. See [`shipwick deploy`](/docs/reference/cli#some-applications-of-a-shipwick-yaml). Applications whose dependencies are done start at once, up to four at a time (`--parallel N`): `postgres` and `web` above start together, `api` when `postgres` has deployed. Every line of output carries the name of the application it belongs to. An application whose dependency did not deploy is skipped, the others finish, and the command exits non-zero if any failed or was skipped. `${NAME}` placeholders work in every entry, and `shipwick validate` checks the file and prints the order.
 
 The agent never sees the file. Each entry is an ordinary deployment with its own record, lock, health checks and rollback; the CLI holds the order. `after` is about readiness, not reachability: names on the services network resolve whatever the order, so `after: [postgres]` belongs on an application that would exit without its database, not on every consumer of another service. Several `deploy.yaml` files — `shipwick deploy -f api/deploy.yaml -f web/deploy.yaml` — still deploy one after the other, in the order given, stopping at the first failure.

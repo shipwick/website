@@ -53,7 +53,7 @@ The agent is configured through environment variables only: its own `SHIPWICK_*`
 | `SHIPWICK_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `SHIPWICK_LOG_FORMAT` | `text` | `text` or `json`. Logs go to standard error. The installer's compose file sets `json`. |
 | `SHIPWICK_HTTP_PORT`, `SHIPWICK_HTTPS_PORT` | `80`, `443` | Read by Compose, not the agent: the server ports Caddy is published on (443 over UDP as well). Only when something else owns 80 and 443; certificates need the real ones reachable from the internet. |
-| `SHIPWICK_AGENT_IMAGE`, `SHIPWICK_DASHBOARD_IMAGE`, `SHIPWICK_CADDY_IMAGE` | the release's | Read by Compose: images of your own in place of the release's. The installer keeps them across upgrades; with a bundle, `docker load` them first. See [The production compose file](#the-production-compose-file). |
+| `SHIPWICK_AGENT_IMAGE`, `SHIPWICK_DASHBOARD_IMAGE`, `SHIPWICK_CADDY_IMAGE`, `SHIPWICK_SOCKET_PROXY_IMAGE` | the release's | Read by Compose: images of your own in place of the release's. The installer keeps them across upgrades; with a bundle, `docker load` them first. See [The production compose file](#the-production-compose-file). |
 | `DOCKER_HOST`, `DOCKER_CONFIG` | Docker defaults | The standard Docker variables are honored. Since 1.1 the compose files set `DOCKER_HOST` to the socket proxy's socket, `unix:///run/docker-proxy/docker.sock`, and the agent reads how it reaches Docker off that address: `docker.socket` in `GET /server`, see [The Docker socket](/docs/tasks/less-than-the-docker-socket). `DOCKER_CONFIG` is the directory that holds `config.json`, which the agent reads for the credentials of a registry it holds no stored credential for. |
 
 The agent refuses to start with an invalid value: an unknown log level or format, a token shorter than 16 characters, a domain that is not a valid hostname, a domain without `SHIPWICK_CADDY_ADMIN`, identical agent and dashboard hostnames, a malformed dashboard upstream or proxy TLS address, an encryption key that is not 64 hexadecimal characters, a webhook URL that is not an absolute `https` URL (or `http` towards the server itself or a private address), a webhook secret without a webhook URL, a Cloudflare token of another form or without `SHIPWICK_CADDY_ADMIN`, an alert threshold out of its range, a backup passphrase shorter than 12 characters, a bucket with some of its four variables missing, a schedule that is not a cron expression, a combination of schedules that the sections below rule out, a proxy variable that is not a proxy address, a certificate authority file it cannot use, a name server that is not an IP address, an ACME directory that is not a plain `https` URL or is set without `SHIPWICK_CADDY_ADMIN`, a sign-in provider that is configured in part, a log retention out of its range, or an update check that is neither `on` nor `off`. Where the value is a credential, the error names the variable and the rule, never the value: a token, a key, a passphrase, a webhook URL, a proxy's URL and a client secret are credentials.
@@ -158,7 +158,7 @@ The events, and nothing else. A single replica restarting is in `shipwick status
 | `job.failed` | A run of a scheduled job, or a `shipwick run` command, exited non-zero, timed out or could not be started. |
 | `backup.failed` | A scheduled backup of an application failed, or the daily backup of the agent's own state did. A backup taken by hand tells the person who asked. Since 0.5. |
 | `certificate.expiring` | A hostname's certificate has 14 days left, and again at 3: the proxy has not renewed it. Since 0.5. |
-| `alert.raised` | A condition that lasts became true: a replica near its memory limit, the server's disk filling up, a replica restarted three times within ten minutes, an application that has not been healthy for five minutes. Sent once, and once more when a warning turns critical. Since 0.5. |
+| `alert.raised` | A condition that lasts became true: a replica near its memory limit, the server's disk filling up, a replica restarted three times within ten minutes, an application that has not been healthy for five minutes, or, since 0.8, a Docker daemon that has not answered for 30 seconds. Sent once, and once more when a warning turns critical. Since 0.5. |
 | `alert.cleared` | That condition no longer holds. Sent once. |
 
 The alerts and their thresholds are described in [Alerts and metrics](/docs/tasks/alerts-and-metrics).
@@ -183,7 +183,7 @@ The body depends on the host of the URL:
 }
 ```
 
-`message` is the same complete sentence the chat formats get. `deployment_id` is `null` for an event that is not about one deployment, such as `application.down`. `at` is UTC, in whole seconds. `server` is the hostname of the server the agent runs on, as Docker reports it. An `alert.raised` or `alert.cleared` event carries one more field, which the other events leave out: `"alert": {"kind": "memory", "severity": "warning", "replica": 1}`, where `kind` is `memory`, `disk`, `restarts` or `unhealthy`, `severity` is `warning` or `critical`, and `replica` is `0` when the condition is not about one replica.
+`message` is the same complete sentence the chat formats get. `deployment_id` is `null` for an event that is not about one deployment, such as `application.down`. `at` is UTC, in whole seconds. `server` is the hostname of the server the agent runs on, as Docker reports it. An `alert.raised` or `alert.cleared` event carries one more field, which the other events leave out: `"alert": {"kind": "memory", "severity": "warning", "replica": 1}`, where `kind` is `memory`, `disk`, `restarts`, `unhealthy` or, since 0.8, `docker`, `severity` is `warning` or `critical`, and `replica` is `0` when the condition is not about one replica.
 
 Every request is a `POST` with `Content-Type: application/json` and `User-Agent: shipwick-agent/<version>`, and, with `SHIPWICK_WEBHOOK_SECRET` set, an `X-Shipwick-Signature` header.
 
@@ -296,7 +296,7 @@ The installer writes the passphrase and the six `S3` variables to `/opt/shipwick
 
 ### SHIPWICK_EXPORT_SCHEDULE and SHIPWICK_EXPORT_KEEP
 
-`SHIPWICK_EXPORT_SCHEDULE` has the server write an export of itself, the file `shipwick export` produces, to where its backups go: to the backup directory and, when one is configured, to the bucket, as `<prefix>/_export/<id>/export.tar.enc`. It is encrypted with `SHIPWICK_BACKUP_PASSPHRASE`. This is the first half of [a second server kept ready](/docs/tasks/move-to-a-new-server).
+`SHIPWICK_EXPORT_SCHEDULE` has the server write an export of itself, the file `shipwick export` produces, to where its backups go: to the backup directory and, when one is configured, to the bucket, as `<prefix>/_export/<id>/export.tar.enc`. It is encrypted with `SHIPWICK_BACKUP_PASSPHRASE`. This is the first half of [a second server kept ready](/docs/tasks/standby).
 
 | Variable | Default | |
 |---|---|---|
@@ -309,7 +309,7 @@ Like every backup, a large export goes to the bucket in parts; see [Backups](#ba
 
 ### SHIPWICK_STANDBY_SCHEDULE
 
-Makes the server a standby for another one. At the times the cron expression names, five fields in UTC, the agent fetches the newest export from the bucket and imports it with every application deployed and not started: images pulled or loaded, volumes filled, containers created, nothing running and nothing routed. `shipwick standby promote` starts them. See [Move to a new server](/docs/tasks/move-to-a-new-server).
+Makes the server a standby for another one. At the times the cron expression names, five fields in UTC, the agent fetches the newest export from the bucket and imports it with every application deployed and not started: images pulled or loaded, volumes filled, containers created, nothing running and nothing routed. `shipwick standby promote` starts them. See [Keep a second server ready](/docs/tasks/standby).
 
 The standby needs the bucket and the passphrase of the server it stands by for: the `SHIPWICK_BACKUP_S3_*` variables and `SHIPWICK_BACKUP_PASSPHRASE`, set to the values that server has. Without them the agent refuses to start and says so. It also refuses both schedules at once: `SHIPWICK_EXPORT_SCHEDULE and SHIPWICK_STANDBY_SCHEDULE are both set: a server writes exports or stands by for one that does`.
 
@@ -531,7 +531,7 @@ On `SIGINT` or `SIGTERM` the agent shuts down gracefully within 30 seconds; a de
 
 ## The production compose file
 
-[`configs/compose.production.yml`](https://github.com/shipwick/shipwick/blob/main/configs/compose.production.yml) runs the agent, Caddy and the dashboard as one Compose project, which the file names `shipwick`. The installer writes it to `/opt/shipwick/compose.yml`. Since 0.6 the agent finds the proxy's container in the compose project it runs in itself, whatever that project is called; before, an installation started under another project name (`docker compose -p`, `COMPOSE_PROJECT_NAME`) had no traffic figures, and its static applications failed to deploy. The file reads these variables from a `.env` file next to it:
+[`configs/compose.production.yml`](https://github.com/shipwick/shipwick/blob/main/configs/compose.production.yml) runs the agent, its socket proxy, Caddy and the dashboard as one Compose project, which the file names `shipwick`. The installer writes it to `/opt/shipwick/compose.yml`. Since 0.6 the agent finds the proxy's container in the compose project it runs in itself, whatever that project is called; before, an installation started under another project name (`docker compose -p`, `COMPOSE_PROJECT_NAME`) had no traffic figures, and its static applications failed to deploy. The file reads these variables from a `.env` file next to it:
 
 | Variable | Default | |
 |---|---|---|
@@ -543,6 +543,8 @@ On `SIGINT` or `SIGTERM` the agent shuts down gracefully within 30 seconds; a de
 | `SHIPWICK_CLOUDFLARE_API_TOKEN` | empty | Passed to the agent. Leave empty to obtain certificates from the server itself. |
 | `SHIPWICK_ALERT_MEMORY_PERCENT`, `SHIPWICK_ALERT_DISK_PERCENT` | empty | Passed to the agent. Empty means the defaults, 90 and 85. |
 | `SHIPWICK_LOG_RETENTION_DAYS`, `SHIPWICK_LOG_RETENTION_SIZE` | empty | Passed to the agent. Empty means the defaults, 14 days and `1gb`; a size of `0` keeps nothing. Since 0.7. |
+| `SHIPWICK_ENCRYPTION_KEY` | empty | Passed to the agent. Empty means the key file in its data directory. |
+| `SHIPWICK_BACKUP_DIR` | empty | Passed to the agent: a path as its container sees it. Empty means `backups` in its data directory. |
 | `SHIPWICK_BACKUP_PASSPHRASE` | empty | Passed to the agent. Leave empty for backups that are not encrypted, and no backup of the agent's own state. |
 | `SHIPWICK_BACKUP_S3_ENDPOINT`, `SHIPWICK_BACKUP_S3_BUCKET`, `SHIPWICK_BACKUP_S3_ACCESS_KEY_ID`, `SHIPWICK_BACKUP_S3_SECRET_ACCESS_KEY`, `SHIPWICK_BACKUP_S3_REGION`, `SHIPWICK_BACKUP_S3_PREFIX` | empty | Passed to the agent. Leave empty for backups that stay on the server. |
 | `SHIPWICK_EXPORT_SCHEDULE`, `SHIPWICK_EXPORT_KEEP`, `SHIPWICK_STANDBY_SCHEDULE` | empty | Passed to the agent. |
@@ -558,7 +560,7 @@ On `SIGINT` or `SIGTERM` the agent shuts down gracefully within 30 seconds; a de
 | `SHIPWICK_AGENT_IMAGE` | `ghcr.io/shipwick/agent:latest` | Agent image. |
 | `SHIPWICK_DASHBOARD_IMAGE` | `ghcr.io/shipwick/dashboard:latest` | Dashboard image. |
 | [`SHIPWICK_CADDY_IMAGE`](#shipwick-caddy-image) | `ghcr.io/shipwick/caddy:latest` | Proxy image. Since 0.5. |
-| `SHIPWICK_SOCKET_PROXY_IMAGE` | `wollomatic/socket-proxy:1.13.1` | The image of the [socket proxy](/docs/tasks/less-than-the-docker-socket#the-socket-proxy) the agent reaches Docker through, when another than the one the release pins. The installer keeps it across upgrades, and `shipwick server configure` writes it. Since 1.1. |
+| `SHIPWICK_SOCKET_PROXY_IMAGE` | `wollomatic/socket-proxy`, at the version the file pins | The image of the [socket proxy](/docs/tasks/less-than-the-docker-socket#the-socket-proxy) the agent reaches Docker through, when another than the one the release pins. The installer keeps it across upgrades, and `shipwick server configure` writes it. Since 1.1. |
 | `SHIPWICK_DOCKER_SOCKET` | `/var/run/docker.sock` | The daemon's socket on the server, which the socket proxy mounts. A rootless daemon's is `/run/user/<uid>/docker.sock`, which `compose.rootless.yml` sets. Since 1.1. |
 | `SHIPWICK_SOCKET_PROXY_LOG_LEVEL` | `INFO` | `DEBUG` makes the socket proxy log every request it lets through, next to the ones it refuses. Since 1.1. |
 
@@ -566,13 +568,13 @@ The image defaults above are those of the file in the repository. In the copy th
 
 Every row of the [agent's table](#environment-variables) is read by the agent from its environment, but on a server the installer set up only the rows this file reads reach it from `.env`: the ones `install.sh --help` lists, and the two hostnames. The rest the file decides itself — the listen address, the data directory, `SHIPWICK_CADDY_ADMIN`, `SHIPWICK_LOG_FORMAT=json` — so `SHIPWICK_LOG_LEVEL=debug` in `.env` changes nothing; a change to one of those is a `compose.override.yml`. The package reads every row from `/etc/shipwick/agent.env`.
 
-The installer writes `.env` once, on the first install, with the token and the two hostnames. A port, an image, a webhook variable, the Cloudflare token, the backup passphrase, an `S3` variable or one of the three schedule variables that is set in the environment of that first run is written too, and so are the two alert thresholds. Since 0.6 the same holds for the three proxy variables, which the installer also uses for its own downloads, for `SHIPWICK_CA_FILE`, `SHIPWICK_DNS_RESOLVERS`, `SHIPWICK_ACME_DIRECTORY`, the five `SHIPWICK_OIDC_*` variables the file passes, and `SHIPWICK_AGENTS`; and since 0.7 for `SHIPWICK_OIDC_NAME_CLAIM`, `SHIPWICK_OIDC_TENANTS`, the two log retention variables and `SHIPWICK_UPDATE_CHECK`; and since 1.1 for `SHIPWICK_SOCKET_PROXY_IMAGE`, which `shipwick server configure` writes as well. An existing `.env` is never rewritten, so to add or change any of them later, edit `/opt/shipwick/.env` and run `cd /opt/shipwick && docker compose up -d`. `SHIPWICK_PROXY_TLS_ADDR` is not among the file's variables: the agent finds the proxy at `caddy:443`. To set it, give it to the agent under `environment` in `compose.override.yml`.
+The installer writes `.env` once, on the first install, with the token and the two hostnames. Any other variable of the table that is set in the environment of that first run is written too, except `SHIPWICK_ENCRYPTION_KEY`, `SHIPWICK_DOCKER_SOCKET` and `SHIPWICK_SOCKET_PROXY_LOG_LEVEL`, which you add to the file yourself. The installer uses the three proxy variables for its own downloads as well. An existing `.env` is never rewritten, so to add or change any of them later, edit `/opt/shipwick/.env` and run `cd /opt/shipwick && docker compose up -d`. `SHIPWICK_PROXY_TLS_ADDR` is not among the file's variables: the agent finds the proxy at `caddy:443`. To set it, give it to the agent under `environment` in `compose.override.yml`.
 
 Override the ports only if something else owns 80 and 443. Automatic HTTPS needs the real ones to be reachable from the internet.
 
 ### SHIPWICK_CADDY_IMAGE
 
-Since 0.5 the proxy is Shipwick's own build of Caddy, `ghcr.io/shipwick/caddy`: Caddy 2.11.6 with the Cloudflare DNS module and, since 0.8, Shipwick's own way of [finding replicas](/docs/concepts/routing-and-https#replicas-are-found-by-name), and nothing else added. The official image has no DNS providers, and a certificate for a hostname behind Cloudflare's proxy, or for a wildcard, can only be obtained through a DNS record. Every installation runs this image, whether or not `SHIPWICK_CLOUDFLARE_API_TOKEN` is set, and it is pinned to the release like the agent and the dashboard: the agent generates this Caddy's configuration, so a newer Caddy arrives with a release of Shipwick, not on its own. Since 1.0 the image is built with `golang.org/x/net` 0.60.0, which closes five HTTP/2 server vulnerabilities of 0.59.0 (GO-2026-6603, -6610, -6611, -6612 and -6617); Caddy 2.11.6 itself still names 0.59.0, and it is the module Shipwick adds that raises the version.
+Since 0.5 the proxy is Shipwick's own build of Caddy, `ghcr.io/shipwick/caddy`: Caddy, in the version [`Dockerfile.caddy`](https://github.com/shipwick/shipwick/blob/main/Dockerfile.caddy) pins, with the Cloudflare DNS module and, since 0.8, Shipwick's own way of [finding replicas](/docs/concepts/routing-and-https#replicas-are-found-by-name), and nothing else added. The official image has no DNS providers, and a certificate for a hostname behind Cloudflare's proxy, or for a wildcard, can only be obtained through a DNS record. Every installation runs this image, whether or not `SHIPWICK_CLOUDFLARE_API_TOKEN` is set, and it is pinned to the release like the agent and the dashboard: the agent generates this Caddy's configuration, so a newer Caddy arrives with a release of Shipwick, not on its own. What a release raises in it, such as a fixed dependency, is in the [changelog](https://github.com/shipwick/shipwick/blob/main/CHANGELOG.md).
 
 `SHIPWICK_CADDY_IMAGE` in `.env` names another image, one you built from [`Dockerfile.caddy`](https://github.com/shipwick/shipwick/blob/main/Dockerfile.caddy) for instance. The installer removes the images of earlier releases from the `ghcr.io/shipwick/caddy` repository, as it does for the agent and the dashboard, and keeps the one the compose file names.
 

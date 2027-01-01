@@ -29,7 +29,7 @@ A runner has no `shipwick login` and no config file. The environment wins over a
 
 ```yaml
 deploy:
-  image: alpine:3.21
+  image: alpine:3
   before_script:
     - apk add --no-cache curl
     - curl -fsSL https://get.shipwick.com | sh -s -- --cli
@@ -81,7 +81,7 @@ Next:
 ✓ https://my-api.localhost/ answers HTTP 200 through the proxy
 ```
 
-These commands were run in an `alpine:3.21` container exactly as the job runs them, against a Shipwick server with a registry and a hostname of its own, which is why the log says `127.0.0.1:5000` and `my-api.localhost` where yours will say `registry.gitlab.com` and your domain; a GitLab runner adds nothing to them but the variables. The job passes when the deployment succeeded and fails when it did not, with why under `✗ Deployment failed` and the sentence that says whether the running version was affected; a `Next:` block is printed only on the application's first deployment.
+These commands were run in an `alpine:3.21` container the way the job runs them, against a Shipwick server with a registry and a hostname of its own, which is why the log says `127.0.0.1:5000` and `my-api.localhost` where yours will say `registry.gitlab.com` and your domain; a GitLab runner adds nothing to them but the variables. The job passes when the deployment succeeded and fails when it did not, with why under `✗ Deployment failed` and the sentence that says whether the running version was affected; a `Next:` block is printed only on the application's first deployment.
 
 ## Build the image in the pipeline
 
@@ -96,8 +96,8 @@ variables:
 
 build:
   stage: build
-  image: docker:28-cli
-  services: [docker:28-dind]
+  image: docker:29-cli
+  services: [docker:29-dind]
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - docker build -t "$IMAGE" .
@@ -105,7 +105,7 @@ build:
 
 deploy:
   stage: deploy
-  image: alpine:3.21
+  image: alpine:3
   before_script:
     - apk add --no-cache curl
     - curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli
@@ -167,7 +167,7 @@ Shipwick has no approval step of its own: the pipeline decides when `shipwick de
 ```yaml
 deploy:
   stage: deploy
-  image: alpine:3.21
+  image: alpine:3
   before_script:
     - apk add --no-cache curl
     - curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli

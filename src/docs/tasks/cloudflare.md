@@ -79,7 +79,7 @@ Set it on the zone.
 
 With the token, such a hostname is taken as ready: where Cloudflare sends its traffic cannot be seen from the outside, and the certificate no longer depends on it. Make sure the record's target in Cloudflare is this server; the agent cannot check that for you. A hostname that does not resolve, or resolves to some other server, waits as before; see [DNS first](/docs/concepts/routing-and-https#dns-first).
 
-**Applications see the visitor's address.** Cloudflare's address ranges become trusted proxies of Caddy, so an application finds the visitor's address first in `X-Forwarded-For`, followed by Cloudflare's. From any other sender the header is replaced, since anyone can send one. The ranges are the ones Cloudflare publishes, as of 2026-10-03; they are compiled into the agent.
+**Applications see the visitor's address.** Cloudflare's address ranges become trusted proxies of Caddy, so an application finds the visitor's address first in `X-Forwarded-For`, followed by Cloudflare's. From any other sender the header is replaced, since anyone can send one. The ranges are the ones Cloudflare publishes, compiled into the agent: a change to them arrives with a release.
 
 **Wildcard hostnames can be deployed.** An authority issues a wildcard certificate only through the DNS challenge, which the token turns on:
 
@@ -102,7 +102,7 @@ Since 0.9 the agent verifies the token the way the proxy is going to use it: whe
 
 ```text
 ✗ Cloudflare: the token cannot edit DNS records of example.com: it needs Zone → DNS → Edit (DNS Settings, DNS Firewall and DNS Views are other permissions) (checked 3 minutes ago)
-✗ Cloudflare: Cloudflare refuses the token from this server's address 2a01:4f8:1c1b:5e07::1: an IP filter on the token must name that address, or the token is not valid (Cloudflare answered HTTP 403, code 10000: Authentication error) (checked just now)
+✗ Cloudflare: Cloudflare refuses the token from this server's address 2001:db8::10: an IP filter on the token must name that address, or the token is not valid (Cloudflare answered HTTP 403, code 10000: Authentication error) (checked just now)
 ! Cloudflare: no zone is visible to the token: … (checked just now)
 ✗ Cloudflare: shop.example.net is not in a zone the token sees (example.com), so its certificate cannot be obtained through DNS. Give the token Zone → Zone → Read and Zone → DNS → Edit on its zone
 ```

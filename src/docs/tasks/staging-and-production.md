@@ -131,13 +131,13 @@ jobs:
     outputs:
       image: ghcr.io/${{ github.repository }}:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           push: true
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
@@ -147,7 +147,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shipwick/deploy@v1
         with:
           url: ${{ secrets.SHIPWICK_URL }}
@@ -160,7 +160,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production        # waits for a required reviewer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shipwick/deploy@v1
         with:
           url: ${{ secrets.SHIPWICK_URL }}
@@ -183,15 +183,15 @@ variables:
 
 build:
   stage: build
-  image: docker:27
-  services: [docker:27-dind]
+  image: docker:29-cli
+  services: [docker:29-dind]
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - docker build -t "$IMAGE" .
     - docker push "$IMAGE"
 
 .deploy:
-  image: alpine:3.21
+  image: alpine:3
   before_script:
     - apk add --no-cache curl
     - curl -fsSL https://get.shipwick.com | SHIPWICK_VERSION=v1.1.0 sh -s -- --cli
